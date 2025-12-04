@@ -1,0 +1,121 @@
+# Full Pipeline Experiment Config
+# Trains all 3 classifiers sequentially, then automatically ensembles them
+# This is the primary workflow - change parameters for each model, then ensemble
+
+experiment:
+  label: "full_pipeline_baseline"
+  description: "Train WavLM-MLP, DDK-XGBoost (DDK features), and XGBoost (OpenSmile features), then ensemble"
+
+# Full pipeline mode
+pipeline:
+  train_all_models: true  # Train all 3 models sequentially
+  ensemble_after_training: true  # Automatically ensemble after training
+  
+  # Ensemble configuration
+  ensemble_method: "weighted_avg"  # "average", "weighted_avg", "voting"
+  ensemble_weights: null  # Optional: [wavlm_weight, ddk_xgb_weight, xgb_weight] or null for equal weights
+
+# Individual model configurations
+models:
+  wavlm_mlp:
+    enabled: true
+    type: "wavlm_mlp"
+    input_dim: [12, 9, 6]  # Will be inferred
+    num_classes: 5
+    hidden_dims: [1024, 512, 256]
+    dropout: 0.2
+    activation: "gelu"
+    
+    data:
+      tasks: ["phonationA", "phonationE", "phonationI", "phonationO", "phonationU", "rhythmKA", "rhythmPA", "rhythmTA"]  # Use all tasks
+      multi_task: true  # Aggregate all tasks per participant (per-ID training)
+      task_aggregation: "concat"
+      layers: null  # Which WavLM layers to use
+      pooling: "mean_max"
+    
+    training:
+      batch_size: 16
+      num_epochs: 100
+      optimizer: "AdamW"
+      learning_rate: 0.0001
+      weight_decay: 0.001
+      loss: "ce"
+      loss_kwargs: {}
+      class_weighting: "balanced"
+      oversampling: null
+      early_stopping_patience: 10
+      early_stopping_min_delta: 0.0
+      save_every_n_epochs: 5
+    
+    weight: 0.4  # Weight for ensemble (if using weighted_avg)
+
+
+  ddk_xgboost:
+    enabled: true
+    type: "xgboost"
+    num_classes: 5
+    n_estimators: 400
+    max_depth: 4
+    learning_rate: 0.05
+    subsample: 0.8
+    colsample_bytree: 0.8
+    reg_alpha: 0.0
+    reg_lambda: 1.0
+    
+    data:
+      tasks: ["rhythmKA", "rhythmPA", "rhythmTA"]  # DDK only available for rhythm tasks
+      feature_types: ["ddk"]  # Use DDK features
+      multi_task: false
+    
+    training:
+      eval_metric: "mlogloss"
+      early_stopping_rounds: 10
+      verbose: true
+      class_weighting: "balanced"
+      oversampling: null
+    
+    weight: 0.3  # Weight for ensemble (if using weighted_avg)
+
+
+  xgboost:
+    enabled: true
+    type: "xgboost"
+    num_classes: 5
+    n_estimators: 400
+    max_depth: 4
+    learning_rate: 0.05
+    subsample: 0.8
+    colsample_bytree: 0.8
+    reg_alpha: 0.0
+    reg_lambda: 1.0
+    
+    data:
+      tasks: ["phonationA", "phonationE", "phonationI", "phonationO", "phonationU", "rhythmKA", "rhythmPA", "rhythmTA"]
+      feature_types: ["opensmile"]  # Use only OpenSmile (DDK only available for rhythm tasks, causes feature size mismatch)
+      multi_task: false
+    
+    training:
+      eval_metric: "mlogloss"
+      early_stopping_rounds: 10
+      verbose: true
+      class_weighting: "balanced"
+      oversampling: null
+    
+    weight: 0.3  # Weight for ensemble
+
+# Shared data configuration
+data:
+  cache_root: "cache"
+  train_split: "train"
+  val_split: "val"
+
+evaluation:
+  metrics: ["accuracy", "f1_macro", "f1_weighted", "precision", "recall"]
+  save_confusion_matrix: true
+
+output:
+  run_dir: "experiments/runs"
+
+seed: 42
+device: "cuda"
+

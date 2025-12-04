@@ -1,0 +1,58 @@
+# WavLM-MLP Experiment Config
+# Single task or multi-task WavLM embeddings with MLP classifier
+
+experiment:
+  label: "wavlm_mlp_baseline"
+  description: "WavLM embeddings with MLP classifier"
+
+model:
+  type: "wavlm_mlp"
+  input_dim: null  # Will be inferred from cached features
+  num_classes: 5  # Will be inferred from data (classes 1,2,3,4,5 mapped to 0-indexed: 0,1,2,3,4)
+  hidden_dims: [512, 256]
+  dropout: 0.5
+  activation: "relu"
+
+data:
+  cache_root: "cache"
+  train_split: "train"
+  val_split: "val"
+  tasks: ["phonationA"]  # Can specify multiple tasks
+  multi_task: false  # If true, aggregate tasks per patient
+  task_aggregation: "concat"  # "concat", "mean", "max" (only if multi_task=true)
+  layers: null  # Which WavLM layers to use (null = use all from cache)
+  pooling: "mean"  # How to pool layers if selecting subset
+
+training:
+  batch_size: 32
+  num_epochs: 100
+  optimizer: "AdamW"
+  learning_rate: 0.001
+  weight_decay: 0.01
+  loss: "ce"  # "ce", "focal"
+  loss_kwargs: {}  # Additional loss parameters (e.g., gamma for focal)
+  
+  # Class weighting
+  class_weighting: "balanced"  # "balanced", "none", or dict of class:weight
+  
+  # Oversampling
+  oversampling: null  # "smote", "adasyn", "random", or null
+  
+  # Early stopping
+  early_stopping_patience: 10
+  early_stopping_min_delta: 0.0
+  
+  # Checkpointing
+  save_every_n_epochs: 5
+
+evaluation:
+  metrics: ["accuracy", "f1_macro", "f1_weighted", "precision", "recall"]
+  save_confusion_matrix: true
+
+output:
+  run_dir: "experiments/runs"  # Base directory for runs
+  # Actual run directory will be: {run_dir}/{timestamp}_{label}/
+
+seed: 42
+device: "cuda"  # "cuda" or "cpu"
+

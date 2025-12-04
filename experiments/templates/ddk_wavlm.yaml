@@ -1,0 +1,49 @@
+# DDK-WavLM Experiment Config
+# Combines DDK features with WavLM embeddings
+
+experiment:
+  label: "ddk_wavlm_fusion"
+  description: "DDK features + WavLM embeddings with MLP"
+
+model:
+  type: "ddk_wavlm"
+  wavlm_dim: null  # Will be inferred
+  ddk_dim: null  # Will be inferred
+  num_classes: 5  # Classes 1,2,3,4,5 mapped to 0-indexed: 0,1,2,3,4
+  hidden_dims: [512, 256, 128]
+  dropout: 0.5
+  activation: "relu"
+  fusion_method: "concat"  # "concat", "add", "learned"
+
+data:
+  cache_root: "cache"
+  train_split: "train"
+  val_split: "val"
+  tasks: ["rhythmKA", "rhythmPA", "rhythmTA"]  # DDK only available for rhythm tasks
+  multi_task: false
+  layers: null  # WavLM layers to use
+
+training:
+  batch_size: 32
+  num_epochs: 100
+  optimizer: "AdamW"
+  learning_rate: 0.001
+  weight_decay: 0.01
+  loss: "ce"
+  loss_kwargs: {}
+  class_weighting: "balanced"
+  oversampling: null
+  early_stopping_patience: 10
+  early_stopping_min_delta: 0.0
+  save_every_n_epochs: 5
+
+evaluation:
+  metrics: ["accuracy", "f1_macro", "f1_weighted", "precision", "recall"]
+  save_confusion_matrix: true
+
+output:
+  run_dir: "experiments/runs"
+
+seed: 42
+device: "cuda"
+

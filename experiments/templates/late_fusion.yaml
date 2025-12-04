@@ -1,0 +1,52 @@
+# Late Fusion Experiment Config
+# Combines predictions from multiple trained models
+
+experiment:
+  label: "late_fusion_wavlm_xgb"
+  description: "Late fusion of WavLM-MLP and XGBoost predictions"
+
+model:
+  type: "late_fusion"
+  num_models: 2
+  num_classes: 5  # Classes 1,2,3,4,5 mapped to 0-indexed: 0,1,2,3,4
+  fusion_method: "weighted_avg"  # "weighted_avg", "learned", "stacking"
+  learn_weights: true  # Whether to learn fusion weights (for weighted_avg)
+
+  # Base models to fuse (paths to trained model checkpoints)
+  base_models:
+    - type: "wavlm_mlp"
+      checkpoint: "experiments/runs/20240101_120000_wavlm_mlp_baseline/model/best_model.pt"
+      config: "experiments/runs/20240101_120000_wavlm_mlp_baseline/config.yaml"
+    - type: "xgboost"
+      checkpoint: "experiments/runs/20240101_120000_xgboost_egemaps_ddk/model/best_model.pt"
+      config: "experiments/runs/20240101_120000_xgboost_egemaps_ddk/config.yaml"
+
+data:
+  cache_root: "cache"
+  train_split: "train"
+  val_split: "val"
+  # Data config will be inherited from base models
+
+training:
+  batch_size: 32
+  num_epochs: 50
+  optimizer: "Adam"
+  learning_rate: 0.001
+  weight_decay: 0.0
+  loss: "ce"
+  loss_kwargs: {}
+  class_weighting: "balanced"
+  early_stopping_patience: 10
+  early_stopping_min_delta: 0.0
+  save_every_n_epochs: 5
+
+evaluation:
+  metrics: ["accuracy", "f1_macro", "f1_weighted", "precision", "recall"]
+  save_confusion_matrix: true
+
+output:
+  run_dir: "experiments/runs"
+
+seed: 42
+device: "cuda"
+

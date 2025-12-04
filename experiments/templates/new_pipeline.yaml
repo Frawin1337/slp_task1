@@ -1,0 +1,87 @@
+# New Pipeline Experiment Config
+# Trains Transformer, XGBoost-DDK, and LightGBM-eGeMAPS models, then ensembles them
+
+experiment:
+  label: "new_pipeline"
+  description: "Transformer (WavLM only, 3 layers), XGBoost-DDK, LightGBM-eGeMAPS with ensemble grid search"
+
+# Shared data configuration
+data:
+  cache_root: "cache"
+  train_split: "train"
+  val_split: "val"
+  tasks: ["phonationA", "phonationE", "phonationI", "phonationO", "phonationU", "rhythmKA", "rhythmPA", "rhythmTA"]
+
+# Individual model configurations
+models:
+  transformer:
+    enabled: true
+    # Projection layer to reduce dimensionality
+    input_dim: 768  # Per WavLM layer
+    proj_dim: 256  # Compress each layer
+    concat_layers: true
+    final_dim: 768  # 3 layers × 256 = 768 after projection and concat
+    
+    # Transformer architecture
+    num_encoder_layers: 1
+    num_heads: 4
+    feedforward_dim: 512
+    dropout: 0.1
+    
+    data:
+      wavlm_layers: [12, 9, 6]  # 3 layers (subset of 13 total)
+    
+    training:
+      batch_size: 16
+      num_epochs: 100
+      optimizer: "AdamW"
+      learning_rate: 0.00005  # Reduced learning rate
+      weight_decay: 0.001
+      loss: "focal"  # Focal loss for class imbalance
+      loss_kwargs:
+        gamma: 2.0
+      class_weighting: "balanced"
+      early_stopping_patience: 10
+      early_stopping_min_delta: 0.0
+      save_every_n_epochs: 5
+
+  xgboost_ddk:
+    enabled: true
+    n_estimators: 300  # 200-500 trees
+    max_depth: 6  # 4-8
+    learning_rate: 0.1  # 0.05-0.2
+    subsample: 0.8  # 0.7-1
+    colsample_bytree: 0.8  # 0.7-1
+    
+    training:
+      class_weighting: "balanced"
+
+  lightgbm_egemaps:
+    enabled: true
+    num_leaves: 63  # 31-127
+    learning_rate: 0.05  # 0.02-0.1
+    min_data_in_leaf: 20  # 5-30
+    feature_fraction: 0.8  # 0.7-1
+    
+    training:
+      class_weighting: "balanced"
+
+# Ensemble configuration
+ensemble:
+  enabled: true
+  # Grid search will be performed over weights [0.1, 0.2, ..., 0.7]
+  # Weights will be normalized to sum to 1.0
+  # Optimize on validation macro F1
+
+# Output configuration
+output:
+  model_dir: "models"  # Models saved to: models/transformer/best.pt, models/xgboost_ddk/model.json, models/lightgbm_egemaps/model.json
+
+# Evaluation metrics
+evaluation:
+  metrics: ["accuracy", "f1_macro", "f1_weighted", "precision_macro", "recall_macro"]
+  save_confusion_matrix: true
+
+seed: 42
+device: "cuda"
+

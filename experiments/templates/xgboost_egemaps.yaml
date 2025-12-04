@@ -1,0 +1,49 @@
+# XGBoost eGeMAPS+DDK Experiment Config
+# XGBoost classifier on OpenSmile eGeMAPS and DDK features
+
+experiment:
+  label: "xgboost_egemaps_ddk"
+  description: "XGBoost on eGeMAPS + DDK features"
+
+model:
+  type: "xgboost"
+  num_classes: 5  # Classes 1,2,3,4,5 mapped to 0-indexed: 0,1,2,3,4
+  n_estimators: 200
+  max_depth: 6
+  learning_rate: 0.1
+  subsample: 0.8
+  colsample_bytree: 0.8
+  reg_alpha: 0.0
+  reg_lambda: 1.0
+  # Additional XGBoost params can be added here
+
+data:
+  cache_root: "cache"
+  train_split: "train"
+  val_split: "val"
+  tasks: ["phonationA", "phonationE", "phonationI", "phonationO", "phonationU", "rhythmKA", "rhythmPA", "rhythmTA"]
+  feature_types: ["opensmile", "ddk"]  # Which feature types to use
+  multi_task: false  # For XGBoost, typically aggregate all tasks per patient
+
+training:
+  # XGBoost training params
+  eval_metric: "mlogloss"
+  early_stopping_rounds: 10
+  verbose: true
+  
+  # Class weighting (for XGBoost, use scale_pos_weight or sample_weight)
+  class_weighting: "balanced"
+  
+  # Oversampling (applied before training)
+  oversampling: null
+
+evaluation:
+  metrics: ["accuracy", "f1_macro", "f1_weighted", "precision", "recall"]
+  save_confusion_matrix: true
+
+output:
+  run_dir: "experiments/runs"
+
+seed: 42
+device: "cpu"  # XGBoost typically runs on CPU
+
