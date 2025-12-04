@@ -83,3 +83,6 @@ htmlcov/
 .mypy_cache/
 .dmypy.json
 dmypy.json
+
+PIPELINE_DOKUMENTATION/
+KLASSIFIKATION_DOKUMENTATION/
